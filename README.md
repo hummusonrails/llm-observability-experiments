@@ -111,7 +111,7 @@ npm run eval
 PROMPT_VERSION=1 npm run eval   # pin a prompt version to compare runs
 ```
 
-Each item runs as its own trace. An LLM-as-a-judge in `src/judge.ts` grades each answer against the reference and records a `correctness` score of 0, 0.5 or 1 with its reasoning, and the run gets an `avg_correctness` score. Compare runs under **Datasets > langfuse-docs-qa > Runs**.
+Each item runs as its own trace. An LLM-as-a-judge in `src/judge.ts` grades each answer against the reference and records a `correctness` score of 0, 0.5 or 1 with its reasoning, and the run gets an `avg_correctness` score. To compare runs, open **Experiments**, select them and open the comparison view.
 
 ### Scoring live traffic
 
