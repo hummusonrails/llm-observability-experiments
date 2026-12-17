@@ -24,6 +24,7 @@
 - **Reports** token usage and cost on every generation, including cached input tokens, so cost shows up for models Langfuse has no price for.
 - **Flags** failures where you can see them: a failed tool call is marked `ERROR` on its own observation, and the run that recovered from it is marked `WARNING` at the root.
 - **Groups** multi-turn conversations into a Langfuse session, with a user ID, session ID, tags and a trace name on every observation in the run.
+- **Fetches** its system prompt from Langfuse prompt management by label at runtime and links every generation to the prompt version it used, with a built-in fallback if Langfuse is unreachable.
 
 ## Quick Start
 
@@ -33,6 +34,7 @@ cd llm-observability-experiments
 npm install
 cp .env.example .env    # add your Langfuse keys
 npm run login           # sign in with ChatGPT, writes auth.json
+npm run prompt:create   # creates the system prompt in Langfuse, labeled production
 npm run ask -- "How does Langfuse calculate cost when I do not send it?"
 ```
 
@@ -66,6 +68,7 @@ Open your Langfuse project and the run is in **Tracing**.
 | `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` | Use `https://us.cloud.langfuse.com` for the US region, or your own host |
 | `MODEL_PROVIDER` | `openai` | Any pi-ai provider |
 | `MODEL_ID` | `gpt-6.1-terra` | Any model that provider offers |
+| `PROMPT_LABEL` | `production` | Which version of the `docs-agent-system` prompt to fetch |
 | `DEMO_USER_ID` | `demo-user` | User ID attached to every run |
 
 ## Usage
@@ -86,11 +89,21 @@ npm run chat -- "What is a session in Langfuse?" \
 
 Open **Sessions** in Langfuse to replay the conversation turn by turn, with the cost and duration of the whole thing.
 
+### Changing the system prompt
+
+The system prompt lives in Langfuse as `docs-agent-system`. Edit it under **Prompts**, save a new version and give that version the `production` label. The next run picks it up within 60 seconds with no deploy. To try a version before promoting it, give it another label and run with that label:
+
+```bash
+PROMPT_LABEL=staging npm run ask -- "What is a session in Langfuse?"
+```
+
+Each prompt's **Linked Generations** tab lists the generations that used it, and its **Metrics** tab compares median latency, tokens, cost and scores across versions.
+
 ## What a Trace Looks Like
 
 ```text
 docs-agent                 agent      root, WARNING if a tool failed along the way
-├── llm-call-1             generation model, input messages, usage, cost
+├── llm-call-1             generation model, prompt version, input messages, usage, cost
 ├── searchLangfuseDocs     retriever  query in, ranked docs out
 ├── llm-call-2             generation
 ├── getLangfuseDocsPage    tool       ERROR with the server message if the page is missing
@@ -106,9 +119,11 @@ src/
 ├── instrumentation.ts   OpenTelemetry Node SDK with the Langfuse span processor
 ├── model.ts             pi-ai model registry and file-backed credential store
 ├── docs-mcp.ts          Langfuse Docs MCP client and tool definitions
+├── prompts.ts           Langfuse client and the managed system prompt
 ├── agent.ts             agent loop and all Langfuse instrumentation
 ├── ask.ts               single question entry point
-└── chat.ts              multi-turn session entry point
+├── chat.ts              multi-turn session entry point
+└── create-prompt.ts     creates version 1 of the system prompt
 ```
 
 ## Contributing

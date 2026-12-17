@@ -12,6 +12,7 @@
     "login": "pi-ai login openai",
     "ask": "node --env-file-if-exists=.env src/ask.ts",
     "chat": "node --env-file-if-exists=.env src/chat.ts",
+    "prompt:create": "node --env-file-if-exists=.env src/create-prompt.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

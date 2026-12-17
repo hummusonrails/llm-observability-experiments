@@ -1,12 +1,9 @@
 import type { AssistantMessage, Context, Message, ToolCall } from "@earendil-works/pi-ai";
+import type { TextPromptClient } from "@langfuse/client";
 import { type LangfuseAgent, propagateAttributes, startActiveObservation, startObservation } from "@langfuse/tracing";
 import { RETRIEVAL_TOOL, type DocsClient } from "./docs-mcp.ts";
 import { model, models } from "./model.ts";
-
-export const SYSTEM_PROMPT = `You answer questions about Langfuse using its official documentation.
-Search the docs before answering, fetch a page when you need its exact content, and base the
-answer only on what the tools return. Cite the docs URLs you used. If the docs do not answer
-the question, say so instead of guessing.`;
+import { getSystemPrompt } from "./prompts.ts";
 
 const MAX_STEPS = 6;
 
@@ -19,10 +16,12 @@ function textOf(message: AssistantMessage): string {
 
 // One model request, recorded as a `generation` observation with the usage and cost
 // pi-ai reports. Sending cost directly means Langfuse does not need a price for the model.
-async function generate(context: Context, step: number): Promise<AssistantMessage> {
+// Passing the prompt links the generation to that prompt version; a fallback prompt is
+// not linked.
+async function generate(context: Context, prompt: TextPromptClient, step: number): Promise<AssistantMessage> {
   const generation = startObservation(
     `llm-call-${step}`,
-    { model: model.id, input: context.messages, modelParameters: { provider: model.provider } },
+    { model: model.id, input: context.messages, modelParameters: { provider: model.provider }, prompt },
     { asType: "generation" },
   );
   const reply = await models.complete(model, context);
@@ -91,15 +90,19 @@ export async function answer(
 }
 
 async function runTurn(agent: LangfuseAgent, docs: DocsClient, question: string, history: Message[]): Promise<string> {
-  agent.update({ input: question });
+  const prompt = await getSystemPrompt();
+  agent.update({
+    input: question,
+    metadata: { systemPrompt: prompt.isFallback ? "fallback" : `${prompt.name} v${prompt.version}` },
+  });
   history.push({ role: "user", content: question, timestamp: Date.now() });
-  const context: Context = { systemPrompt: SYSTEM_PROMPT, messages: history, tools: docs.tools };
+  const context: Context = { systemPrompt: prompt.compile(), messages: history, tools: docs.tools };
   // Levels live on each observation and do not roll up to the root, so a run that
   // recovered from a failed tool call is marked WARNING here to stay visible in
   // root-only views.
   const failedTools: string[] = [];
   for (let step = 1; step <= MAX_STEPS; step++) {
-    const reply = await generate(context, step);
+    const reply = await generate(context, prompt, step);
     context.messages.push(reply);
     const calls = reply.content.filter((block): block is ToolCall => block.type === "toolCall");
     if (calls.length === 0) {
