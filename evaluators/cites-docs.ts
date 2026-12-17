@@ -47,7 +47,7 @@ const LANGFUSE_URL = /https:\/\/langfuse\.com\/[^\s)\]>"'`]+/g;
 
 function evaluate({ observation: { output } }: EvaluationContext): EvaluationResult {
   const text = typeof output === "string" ? output : JSON.stringify(output ?? "");
-  const urls = [...new Set((text.match(LANGFUSE_URL) ?? []).map((url) => url.replace(/[.,;:]+$/, "")))];
+  const urls = Array.from(new Set((text.match(LANGFUSE_URL) ?? []).map((url) => url.replace(/[.,;:]+$/, ""))));
   return {
     scores: [
       {
