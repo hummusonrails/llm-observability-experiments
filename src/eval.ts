@@ -30,7 +30,7 @@ try {
     runName: `${promptVersion} ${new Date().toISOString()}`,
     description: `Docs agent with ${promptVersion}`,
     metadata: { systemPrompt: promptVersion },
-    task: async (item) => answer(docs, String(item.input), [], { tags: ["experiment"] }),
+    task: async (item) => (await answer(docs, String(item.input), [], { tags: ["experiment"] })).text,
     evaluators: [correctness],
     runEvaluators: [averageCorrectness],
     maxConcurrency: 3,

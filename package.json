@@ -15,6 +15,7 @@
     "prompt:create": "node --env-file-if-exists=.env src/create-prompt.ts",
     "dataset:create": "node --env-file-if-exists=.env src/create-dataset.ts",
     "eval": "node --env-file-if-exists=.env src/eval.ts",
+    "feedback": "node --env-file-if-exists=.env src/feedback.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

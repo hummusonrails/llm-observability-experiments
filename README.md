@@ -25,6 +25,7 @@
 - **Flags** failures where you can see them: a failed tool call is marked `ERROR` on its own observation, and the run that recovered from it is marked `WARNING` at the root.
 - **Groups** multi-turn conversations into a Langfuse session, with a user ID, session ID, tags and a trace name on every observation in the run.
 - **Fetches** its system prompt from Langfuse prompt management by label at runtime and links every generation to the prompt version it used, with a built-in fallback if Langfuse is unreachable.
+- **Records** user feedback as a `user-feedback` score on the trace an answer came from.
 - **Evaluates** the agent on a Langfuse dataset of docs questions with reference answers, scored by an LLM-as-a-judge in the experiment and by a code evaluator that Langfuse runs on experiments and live traffic alike.
 
 ## Quick Start
@@ -101,6 +102,16 @@ PROMPT_LABEL=staging npm run ask -- "What is a session in Langfuse?"
 
 Each prompt's **Linked Generations** tab lists the generations that used it, and its **Metrics** tab compares median latency, tokens, cost and scores across versions.
 
+### Rating an answer
+
+`ask` and `chat` print the trace ID under each answer. Rate it the way a thumbs up or down button in a frontend would:
+
+```bash
+npm run feedback -- $TRACE_ID down "Missed the 200 character limit on session IDs"
+```
+
+The score id is derived from the trace ID, so rating the same answer again replaces the earlier rating. Filter the tracing table on `user-feedback` to find the answers users rated down.
+
 ### Running an experiment
 
 `src/dataset.ts` holds eight questions with reference answers from the Langfuse docs: six the docs answer, one they don't cover and one built on a false premise. Load them into a Langfuse dataset, then run the agent over it:
@@ -144,6 +155,7 @@ src/
 ├── dataset.ts           evaluation questions with reference answers
 ├── judge.ts             LLM-as-a-judge correctness evaluator
 ├── eval.ts              experiment over the Langfuse dataset
+├── feedback.ts          records a user-feedback score on a trace
 ├── create-prompt.ts     creates version 1 of the system prompt
 └── create-dataset.ts    creates the dataset and upserts its items
 evaluators/

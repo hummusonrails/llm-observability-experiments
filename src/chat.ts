@@ -20,7 +20,8 @@ const docs = await connectDocs();
 try {
   for (const turn of turns) {
     console.log(`\n> ${turn}\n`);
-    console.log(await answer(docs, turn, history, { userId, sessionId, tags: ["chat"] }));
+    const { text, traceId } = await answer(docs, turn, history, { userId, sessionId, tags: ["chat"] });
+    console.log(`${text}\n\ntrace: ${traceId}`);
   }
   console.log(`\nsession: ${sessionId}  user: ${userId}`);
 } catch (error) {

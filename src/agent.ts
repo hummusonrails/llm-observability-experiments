@@ -74,16 +74,17 @@ export interface TraceAttributes {
 // `history` carries earlier turns of a conversation and receives this turn's messages.
 // propagateAttributes copies the user, session, tags and trace name onto every
 // observation created inside it, which is what the session and user views filter on.
+// Returns the trace ID with the answer so feedback can be attached to the trace later.
 export async function answer(
   docs: DocsClient,
   question: string,
   history: Message[] = [],
   attributes: TraceAttributes = {},
-): Promise<string> {
+): Promise<{ text: string; traceId: string }> {
   return propagateAttributes({ traceName: "docs-agent", ...attributes }, () =>
     startActiveObservation(
       "docs-agent",
-      (agent) => runTurn(agent, docs, question, history),
+      async (agent) => ({ text: await runTurn(agent, docs, question, history), traceId: agent.traceId }),
       { asType: "agent" },
     ),
   );

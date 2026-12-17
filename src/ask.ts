@@ -10,7 +10,11 @@ if (!question) {
 
 const docs = await connectDocs();
 try {
-  console.log(await answer(docs, question, [], { userId: process.env.DEMO_USER_ID ?? "demo-user", tags: ["ask"] }));
+  const { text, traceId } = await answer(docs, question, [], {
+    userId: process.env.DEMO_USER_ID ?? "demo-user",
+    tags: ["ask"],
+  });
+  console.log(`${text}\n\ntrace: ${traceId}`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
