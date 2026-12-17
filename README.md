@@ -25,6 +25,7 @@
 - **Flags** failures where you can see them: a failed tool call is marked `ERROR` on its own observation, and the run that recovered from it is marked `WARNING` at the root.
 - **Groups** multi-turn conversations into a Langfuse session, with a user ID, session ID, tags and a trace name on every observation in the run.
 - **Fetches** its system prompt from Langfuse prompt management by label at runtime and links every generation to the prompt version it used, with a built-in fallback if Langfuse is unreachable.
+- **Evaluates** the agent on a Langfuse dataset of docs questions with reference answers, scored by an LLM-as-a-judge in the experiment and by a code evaluator that Langfuse runs on experiments and live traffic alike.
 
 ## Quick Start
 
@@ -69,6 +70,7 @@ Open your Langfuse project and the run is in **Tracing**.
 | `MODEL_PROVIDER` | `openai` | Any pi-ai provider |
 | `MODEL_ID` | `gpt-6.1-terra` | Any model that provider offers |
 | `PROMPT_LABEL` | `production` | Which version of the `docs-agent-system` prompt to fetch |
+| `PROMPT_VERSION` | none | Fetch this prompt version number instead of a label |
 | `DEMO_USER_ID` | `demo-user` | User ID attached to every run |
 
 ## Usage
@@ -99,6 +101,22 @@ PROMPT_LABEL=staging npm run ask -- "What is a session in Langfuse?"
 
 Each prompt's **Linked Generations** tab lists the generations that used it, and its **Metrics** tab compares median latency, tokens, cost and scores across versions.
 
+### Running an experiment
+
+`src/dataset.ts` holds eight questions with reference answers from the Langfuse docs: six the docs answer, one they don't cover and one built on a false premise. Load them into a Langfuse dataset, then run the agent over it:
+
+```bash
+npm run dataset:create
+npm run eval
+PROMPT_VERSION=1 npm run eval   # pin a prompt version to compare runs
+```
+
+Each item runs as its own trace. An LLM-as-a-judge in `src/judge.ts` grades each answer against the reference and records a `correctness` score of 0, 0.5 or 1 with its reasoning, and the run gets an `avg_correctness` score. Compare runs under **Datasets > langfuse-docs-qa > Runs**.
+
+### Scoring live traffic
+
+`evaluators/cites-docs.ts` is a code evaluator that Langfuse runs itself. It records a `cites_docs` score for whether an answer cites at least one langfuse.com page. Paste it into **Evaluators > New evaluator > Code > TypeScript**, test it on an observation named `docs-agent`, and save it with a rule on observations named `docs-agent`. From then on, every `ask`, `chat` and `eval` run is scored in Langfuse with no change to the app.
+
 ## What a Trace Looks Like
 
 ```text
@@ -123,7 +141,13 @@ src/
 ├── agent.ts             agent loop and all Langfuse instrumentation
 ├── ask.ts               single question entry point
 ├── chat.ts              multi-turn session entry point
-└── create-prompt.ts     creates version 1 of the system prompt
+├── dataset.ts           evaluation questions with reference answers
+├── judge.ts             LLM-as-a-judge correctness evaluator
+├── eval.ts              experiment over the Langfuse dataset
+├── create-prompt.ts     creates version 1 of the system prompt
+└── create-dataset.ts    creates the dataset and upserts its items
+evaluators/
+└── cites-docs.ts        code evaluator that Langfuse runs on live traffic
 ```
 
 ## Contributing

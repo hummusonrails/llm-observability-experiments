@@ -11,12 +11,14 @@ Search the docs before answering, fetch a page when you need its exact content, 
 answer only on what the tools return. Cite the docs URLs you used. If the docs do not answer
 the question, say so instead of guessing.`;
 
-// Fetches the version carrying PROMPT_LABEL (default `production`). The SDK caches it for
-// 60 seconds and serves the cached copy while refreshing in the background.
+// Fetches PROMPT_VERSION if set, otherwise the version carrying PROMPT_LABEL (default
+// `production`). The SDK caches it for 60 seconds and serves the cached copy while
+// refreshing in the background.
 export function getSystemPrompt(): Promise<TextPromptClient> {
+  const version = process.env.PROMPT_VERSION ? Number(process.env.PROMPT_VERSION) : undefined;
   return langfuse.prompt.get(SYSTEM_PROMPT_NAME, {
     type: "text",
-    label: process.env.PROMPT_LABEL ?? "production",
+    ...(version ? { version } : { label: process.env.PROMPT_LABEL ?? "production" }),
     fallback: DEFAULT_SYSTEM_PROMPT,
   });
 }

@@ -13,6 +13,8 @@
     "ask": "node --env-file-if-exists=.env src/ask.ts",
     "chat": "node --env-file-if-exists=.env src/chat.ts",
     "prompt:create": "node --env-file-if-exists=.env src/create-prompt.ts",
+    "dataset:create": "node --env-file-if-exists=.env src/create-dataset.ts",
+    "eval": "node --env-file-if-exists=.env src/eval.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
