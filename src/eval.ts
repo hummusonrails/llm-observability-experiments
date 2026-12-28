@@ -6,17 +6,21 @@ import { connectDocs } from "./docs-mcp.ts";
 import { correctness } from "./judge.ts";
 import { getSystemPrompt, langfuse } from "./prompts.ts";
 
-// Average of the item-level `correctness` scores, recorded on the run itself.
-const averageCorrectness: RunEvaluator = async ({ itemResults }) => {
+// Average of the item-level `correctness` scores, recorded on the run itself. The SDK
+// leaves out items whose task threw, so those are counted here as 0. Otherwise a prompt
+// version that fails on the hard questions would score better than one that gets them wrong.
+const averageCorrectness = (totalItems: number): RunEvaluator => async ({ itemResults }) => {
   const scores = itemResults
     .flatMap((result) => result.evaluations)
     .filter((evaluation) => evaluation.name === "correctness")
     .map((evaluation) => Number(evaluation.value));
-  const average = scores.length ? scores.reduce((sum, value) => sum + value, 0) / scores.length : 0;
+  const failed = totalItems - itemResults.length;
+  const counted = scores.length + failed;
+  const average = counted ? scores.reduce((sum, value) => sum + value, 0) / counted : 0;
   return {
     name: "avg_correctness",
     value: average,
-    comment: `${scores.length} of ${itemResults.length} items graded`,
+    comment: `${scores.length} of ${totalItems} items graded${failed ? `, ${failed} failed and count as 0` : ""}`,
   };
 };
 
@@ -32,7 +36,7 @@ try {
     metadata: { systemPrompt: promptVersion },
     task: async (item) => (await answer(docs, String(item.input), [], { tags: ["experiment"] })).text,
     evaluators: [correctness],
-    runEvaluators: [averageCorrectness],
+    runEvaluators: [averageCorrectness(dataset.items.length)],
     maxConcurrency: 3,
   });
   console.log(await result.format());
